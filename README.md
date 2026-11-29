@@ -269,7 +269,7 @@ is lost; see `tests/probe-semantics.sh`.
 ```sh
 # compile, assemble, and run a Scheme program
 cat bootstrap/sc1-reader.scm bootstrap/sc1.scm prog.scm | ./scheme0.elf > prog.qfasm
-cat bootstrap/qfasm.qf1 bootstrap/runtime-support.qf1 bootstrap/sc1-runtime.qf1 prog.qfasm | result/bin/qfitzah > prog.elf
+bash bootstrap/assemble.sh result/bin/qfitzah sc1 prog.qfasm > prog.elf
 chmod +x prog.elf && ./prog.elf
 ```
 
