@@ -13,10 +13,10 @@ perform orchestration, source export or validation. Execution tracing and
 monitoring are observation tools, not compiler inputs. Public source objects
 can be fetched beforehand; generated artifacts cannot be reused in fresh runs.
 
-## No higher-libc prerequisite in the compiler chain
+## C library inputs
 
-This is not a claim that the build host itself is libc-free. The distinction is
-between the compiler/runtime dependency graph and the host orchestration tools.
+The compiler chain uses source-built runtimes. Host orchestration tools may
+still use the host libc.
 
 - qfitzah and its Scheme runtime use their own Linux syscall/assembly support.
 - Stage0/M2, Blynn and HCC use pinned **M2libc source** and source-built runtimes,
@@ -34,16 +34,10 @@ between the compiler/runtime dependency graph and the host orchestration tools.
   include paths. The final installed header tree contains no symlinks to host
   headers; configured library/include paths are relative to the private prefix.
 
-The strengthened post-build audit examined **all 64 retained ELF executables**
-(9 i386, 55 amd64), including intermediate tools: none contains `PT_INTERP` or
-`PT_DYNAMIC`. This complements source/link-command provenance; static linkage
-alone would not prove that a host libc archive had not been imported.
-
-The remaining host shell, Git, tar, patch and file/hash utilities may themselves
-use the host libc. They are declared orchestration dependencies, not hidden
-compiler/runtime ancestors. Linux is also a platform prerequisite. Eliminating
-those host-tool dependencies would be a separate shell/coreutils/kernel
-bootstrap, not something this PR claims to have achieved.
+The post-build audit checks retained ELF executables, including intermediate
+tools, for `PT_INTERP` and `PT_DYNAMIC`. Static linkage alone does not rule out
+an imported libc archive; that takes a separate review of sources and link
+commands.
 
 ## Data and compiler roles
 
@@ -51,7 +45,7 @@ bootstrap, not something this PR claims to have achieved.
 |---|---|
 | qfasm, scheme0, sc1, rsc sources | Rebuilt through the trusted seed; no host Scheme |
 | stage0 hex0/kaem annotated machine source | Assembled by the rsc-built hex0 tool; never imported as an executable seed |
-| stage0 bootstrap-seeds | Excluded from exports and not required by fetching; earlier binary comparison was only a post-generation oracle |
+| stage0 `bootstrap-seeds` | Excluded from source exports and not needed to build. A separate build using the upstream AMD64 hex0 supplied the reference hashes in `stage0-amd64.sha256`. |
 | stage0/M2 and M2libc sources | Source-built kaem runs the mini/full recipes; all six final tool hashes must match pinned answer data |
 | root Blynn `blob/*.source` | Deleted from prepared tree; not compiler inputs |
 | high-level `singularity` | Compiled by the small rsc-built SKI compiler; source self-compilation must reproduce its image |
@@ -69,11 +63,7 @@ otherwise archive attributes could change exported content without changing a
 pin. Local patches apply to fresh exports or private source
 copies; the original checkouts remain unchanged.
 
-## Simplicity and performance
-
-The initial full-run profile spent about 83% of its time in Blynn/HCC and only
-6% in the Scheme/tool entry. Simplification therefore targets local complexity
-rather than adding more specialization to the small entry stage.
+## Build design
 
 | Decision | Reason |
 |---|---|
@@ -83,11 +73,6 @@ rather than adding more specialization to the small entry stage.
 | Keep the collecting runtime and segregated arenas | Bounds memory failure and prevents large-buffer fragmentation; correctness, not speculative tuning |
 | Keep pinned upstream VM/compiler speed patches and fixed heap limits | These affect the dominant stages; no new adaptive or machine-specific tuning is introduced |
 | Keep both source-entry lineages and compiler/runtime fixpoints | Cheap independent checks are worth more than saving a few seconds |
-
-The simplified entry benchmark passed in 86.627s versus roughly 82s of entry
-phases in the prior traced full run; these are indicative, not controlled
-microbenchmarks. Only a fresh complete build under **1,800 seconds** meets the
-acceptance criterion. See [ACCEPTANCE.md](ACCEPTANCE.md) for measured results.
 
 ## Validation and observer limits
 
@@ -110,8 +95,8 @@ Checks remain active under Python optimization, with negative tests in
 Source exports preserve their original notices and license files: the target's
 GPL-3.0-only `LICENSE`, root Blynn's `COPYING`, current Blynn's BSD-3-Clause
 `LICENSE`, stage0/M2/M2libc notices, GNU Mes `COPYING`, and TinyCC `COPYING` and
-per-file notices. No wholesale relicensing is asserted. The numeric converter
-retains GNU Mes attribution and GPL-3.0-or-later terms. Final runtime output also
-carries GNU Mes, TinyCC and target license copies; complete prepared sources
+per-file notices. The numeric converter retains GNU Mes attribution and
+GPL-3.0-or-later terms. Final runtime output also carries GNU Mes, TinyCC and
+target license copies; complete prepared sources
 remain available beside the build artifacts. Any redistribution must preserve
 the applicable notices and meet the corresponding source obligations.

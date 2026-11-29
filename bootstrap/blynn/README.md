@@ -1,4 +1,4 @@
-# qfitzah entry into blynn-bootstrap
+# Build TinyCC from Qfitzah
 
 Target source pins are in `sources.tsv`. Git exports use the pinned commit/tree
 through a private object-only view, excluding mutable worktree, configuration
@@ -20,10 +20,10 @@ tar, hashing and file utilities orchestrate or validate only.
 
 ## Blynn source entry
 
-The stock root ladder consumes `blob/*.source` compiled combinator programs.
-We instead compile the pinned `singularity` high-level source with a small
-rsc-built compiler, and enter the existing ladder at its self-compilation step.
-The prepared root tree has `blob/` removed to prevent accidental dependence.
+The stock root build starts from compiled combinator programs in
+`blob/*.source`. This build removes `blob/` from the exported tree and uses an
+rsc-built compiler to compile the pinned `singularity` source. The resulting
+image starts the upstream build at its self-compilation step.
 
 The compiler is split into a lexer/parser, bracket abstraction/emitter, and
 entry point. Its language has lowercase ASCII names, application, parentheses,
@@ -57,12 +57,10 @@ or prebuilt-TCC alternatives. M2 temporary files have a private directory.
 All builders use stage0's pinned M2libc (`68a23cfd...`); the target's other two
 M2libc revisions are not build inputs.
 
-The target's compiler patches contain stale or asymmetric context. Local
-`local-patch-context.patch`, `runtime-patch-context.patch` and the replacement
-`crossly-perf-context.patch` repair context/metadata without changing the
-intended substitutions. The full series now applies without fuzz; its result
-was compared with a separately applied reference series. Repairs affect fresh
-exports only.
+`local-patch-context.patch`, `runtime-patch-context.patch` and
+`crossly-perf-context.patch` repair patch context or metadata so the upstream
+series applies without fuzz. The repairs preserve the intended substitutions
+and apply only to fresh exports.
 
 `prepare-blynn-tcc.sh` exports TinyCC and bootstrap libc sources, applies the
 target's patches and assembles libc source. `configure-lib.sh` only enumerates
@@ -114,11 +112,12 @@ the caller's source tree, so use an immutable checkout when measuring them.
 
 The acceptance limit is **30 minutes**. The driver lets an over-budget build
 finish, then reports failure rather than killing useful work. `timing.json`
-distinguishes completion from successful fresh-under-limit acceptance. Source
-Git objects may be fetched beforehand; no generated artifact is reused.
+records both whether the build completed and whether it met the time limit.
+You can fetch Git objects beforehand, but the build must regenerate every
+artifact.
 
-The primary acceptance measurement uses ordinary disk-backed ext4, not a RAM
-disk. Keep output and private temporary files on the intended filesystem:
+For a disk-backed measurement, keep build output and private temporary files
+on the same disk-backed filesystem:
 
 ```sh
 workspace=$(mktemp -d "$HOME/qfitzah-build.XXXXXX")
