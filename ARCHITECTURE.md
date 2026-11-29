@@ -14,17 +14,16 @@ Assembler and runtime sources are edited directly. Source macros run in Qfitzah.
 
 ## Reading the bootstrap as a program
 
-The executable sources carry their own walkthroughs; no document tangler or
-additional build language is required. Follow this route for the dependency
-story, then use the entry points named in each file to follow the implementation:
+Read these files in bootstrap order. Their comments point to implementation
+entry points.
 
 1. [`qfasm.qf1`](bootstrap/qfasm.qf1): how rewriting implements arithmetic,
    instruction layout, label resolution and ELF emission.
 2. [`scheme0.qfasm`](bootstrap/scheme0.qfasm): the handwritten interpreter,
    tagged values, environment lookup and evaluator/application loop.
 3. [`sc1-reader.scm`](bootstrap/sc1-reader.scm) and
-   [`sc1.scm`](bootstrap/sc1.scm): the shared-input handoff and how an interpreted
-   compiler emits its own native implementation.
+   [`sc1.scm`](bootstrap/sc1.scm): how the reader shares its input stream with
+   the compiler and how sc1 compiles itself under scheme0.
 4. [`rsc.scm`](bootstrap/rsc.scm): the older implementation language versus the
    richer accepted language, the calling convention and macro-expansion limits.
 5. [`hex0.scm`](bootstrap/blynn/hex0.scm) and
@@ -34,12 +33,8 @@ story, then use the entry points named in each file to follow the implementation
    [`singularity-compile.scm`](bootstrap/blynn/singularity-compile.scm) and
    [`singularity-main.scm`](bootstrap/blynn/singularity-main.scm): the four-node
    syntax tree, SKI equations and serialized compiler image.
-7. [`build-blynn-root.sh`](bootstrap/build-blynn-root.sh): where the source-built
-   VM and regenerated compiler image meet and enter the native Blynn ladder.
-
-The comments distinguish invariants and deliberate limitations from mere
-implementation mechanics. Self-reproduction checks agreement; independent
-semantic tests are still necessary.
+7. [`build-blynn-root.sh`](bootstrap/build-blynn-root.sh): how the source-built
+   VM runs the regenerated compiler image to start the native Blynn build.
 
 ## Stage 0: Seed (`qfitzah.s`)
 
@@ -198,8 +193,8 @@ does not exercise the added language features.
 
 `bootstrap/assemble.sh SEED rsc PROGRAM.qfasm` loads `runtime-support.qf1`,
 `gc.qf1`, `io.qf1`, `control.qf1` and `rsc-runtime.qf1` in order.
-It implements a nonmoving conservative mark/sweep
-collector shared by pair cells, object headers and string/vector buffers.
+`gc.qf1` implements the nonmoving conservative mark/sweep collector for pair
+cells, object headers and string/vector buffers.
 
 - An eight-byte block header holds total aligned size and state bits: allocated
   (1), marked (2), and atomic byte payload (4). All payloads are at least eight

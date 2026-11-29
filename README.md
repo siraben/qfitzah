@@ -9,17 +9,14 @@ the newest matching rule wins.
 The interpreter uses direct `int $0x80` syscalls, pointer-tagged values,
 a small nonmoving collector, and an intern table for atom names.
 
-## Active bootstrap target
+## Bootstrap to TinyCC
 
-Development now targets [blynn-bootstrap](https://github.com/siraben/blynn-bootstrap)
-and its Blynn/HCC → TinyCC path, rooted in qfitzah rather than additional binary
-seeds. A fresh complete build passed in **19m18s on disk-backed ext4** on an
-8-vCPU AMD EPYC-Milan host, including compiler/runtime self-rebuilds, execution
-tests, auditing and independent byte-for-byte reproduction. The acceptance
-limit is 30 minutes.
-See [the acceptance report](bootstrap/blynn/ACCEPTANCE.md),
-[build instructions and limitations](bootstrap/blynn/README.md), and
-[the dependency audit](bootstrap/blynn/DEPENDENCIES.md).
+Qfitzah is the only executable compiler seed in the
+[blynn-bootstrap](https://github.com/siraben/blynn-bootstrap) path through
+Blynn and HCC to TinyCC. The acceptance limit is 30 minutes for a fresh build.
+See the [build instructions](bootstrap/blynn/README.md),
+[acceptance results](bootstrap/blynn/ACCEPTANCE.md), and
+[dependency audit](bootstrap/blynn/DEPENDENCIES.md).
 
 ## Build
 
@@ -107,10 +104,7 @@ the explicit rule directive:
     y))
 ```
 
-This directive lets the pattern and replacement each span several lines, which
-a bare two-form rule cannot.
-
-Dotted tails expose the underlying pairs, including list-tail patterns:
+Use dotted tails to match or construct pairs:
 
 ```text
 (Head (x . xs)) x
@@ -317,11 +311,12 @@ sc1:
   `substring` `string-append` `string=?` `string<?` `string->list`
   `make-string`/`string-set!` `string-copy`).
 
-rsc.scm is written in the sc1 subset. Its self-compilation tests the inherited
-code generator; a separate corpus tests the added features. The core compiler still lacks floats, rationals, first-class `eval`,
-`delay`/`force`, and `#(...)` source vector syntax. The separately compiled
-runtime libraries add exact integers, port-aware reading, and dynamic control
-without expanding the sc1 bootstrap subset; see below.
+Because `rsc.scm` is written in the sc1 subset, self-compilation tests the
+inherited code generator. A separate corpus tests the added features. The
+core compiler does not support floats, rationals, first-class `eval`,
+`delay`/`force`, or `#(...)` source vector syntax. The libraries below add exact
+integers, port-aware reading, and dynamic control without changing the sc1
+bootstrap subset.
 
 ```sh
 # compile, assemble, and run an R5RS program with rsc
@@ -440,10 +435,9 @@ to:
 
 ## Example Meta-II Style Parser
 
-[examples/meta2-arithmetic.qf1](examples/meta2-arithmetic.qf1) shows how
-to build a more Meta-II-like language layer without changing the tiny Qfitzah
-reader. The example parses token streams, builds arithmetic ASTs with precedence,
-then feeds those ASTs into the stack compiler.
+[examples/meta2-arithmetic.qf1](examples/meta2-arithmetic.qf1) parses
+arithmetic token streams with Meta-II-style rules. It handles operator
+precedence and passes the resulting expression tree to the stack compiler.
 
 The object language token stream:
 
@@ -470,9 +464,6 @@ Run it:
 ```sh
 nix run < examples/meta2-arithmetic.qf1
 ```
-
-It shows the core runtime does not require languages built on top of it to be
-S-expression languages; only the seed's own reader is S-expression-based.
 
 ## Example Compiler And VM
 
