@@ -166,7 +166,8 @@ collector described below. `GObList` and scheme0's `GEnv` start as Scheme nil,
 
 sc1 compiles the scheme0 subset to qfasm. It uses `sc1-reader.scm` and the
 `sc1-runtime.qf1` assembly runtime, expanded through `RuntimeCode` and
-`RuntimeData` macros.
+`RuntimeData` macros. Both native runtimes splice `compiled-primitives.qf1`
+into their code; allocation and other stage-specific routines stay separate.
 
 Lexical variables compile to `(depth, index)` frame walks; globals use static
 cells. Quoted structures become static data, with quoted symbols interned at
@@ -192,7 +193,8 @@ does not exercise the added language features.
 ### rsc memory management (`bootstrap/gc.qf1`)
 
 `bootstrap/assemble.sh SEED rsc PROGRAM.qfasm` loads `runtime-support.qf1`,
-`gc.qf1`, `io.qf1`, `control.qf1` and `rsc-runtime.qf1` in order.
+`gc.qf1`, `io.qf1`, `control.qf1`, `compiled-primitives.qf1` and
+`rsc-runtime.qf1` in order.
 `gc.qf1` implements the nonmoving conservative mark/sweep collector for pair
 cells, object headers and string/vector buffers.
 

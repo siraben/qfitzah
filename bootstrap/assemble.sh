@@ -29,7 +29,7 @@ case $stage in
   *) echo "unsupported assembly stage: $stage" >&2; exit 2 ;;
 esac
 if [[ $# == 4 ]]; then sources+=("$4"); fi
-if [[ -n "$runtime" ]]; then sources+=("$runtime"); fi
+if [[ -n "$runtime" ]]; then sources+=("$b/compiled-primitives.qf1" "$runtime"); fi
 # Large flat programs also consume the rewrite engine's recursive traversal
 # stack, which can exceed Linux's usual 8 MiB soft limit.
 # Change only this assembly process; generated programs retain their own limits.
